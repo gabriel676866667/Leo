@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#7055e8">
+<title>Memory Battle</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;font-family:Arial,sans-serif;
+ background:linear-gradient(135deg,#17152d,#30265c);
+ color:white;min-height:100vh;text-align:center;
+ transition:.3s
+}
+body.light{background:#eeeaff;color:#211b3c}
+header{padding:22px}
+h1{font-size:35px;margin:10px;color:#c4b5ff}
+.subtitle{color:#c9c3e8}
+.container{
+ width:94%;max-width:850px;margin:15px auto;
+ background:#ffffff12;border:1px solid #ffffff22;
+ padding:22px;border-radius:22px;
+ box-shadow:0 10px 35px #0004
+}
+input,select,textarea{
+ width:100%;padding:12px;margin:7px 0;
+ border:1px solid #777;border-radius:10px;
+ font-size:15px;background:#fff;color:#222
+}
+button{
+ border:0;border-radius:12px;padding:12px 18px;
+ margin:5px;background:#7958ed;color:white;
+ font-weight:bold;cursor:pointer;font-size:15px
+}
+button:hover{filter:brightness(1.15);transform:scale(1.02)}
+.secondary{background:#39334f}
+.hidden{display:none!important}
+.options{
+ display:grid;grid-template-columns:repeat(2,1fr);
+ gap:10px;text-align:left
+}
+.stats{
+ display:flex;justify-content:space-around;
+ flex-wrap:wrap;gap:12px;margin:15px 0
+}
+.stat{
+ background:#ffffff18;padding:12px 18px;
+ border-radius:12px;min-width:100px
+}
+#board{
+ display:grid;grid-template-columns:repeat(4,1fr);
+ gap:10px;margin:20px auto;max-width:600px
+}
+.card{
+ aspect-ratio:1/1;border-radius:13px;
+ position:relative;cursor:pointer;
+ perspective:800px;min-width:0
+}
+.card-inner{
+ width:100%;height:100%;position:relative;
+ transform-style:preserve-3d;transition:transform .45s
+}
+.card.flipped .card-inner,.card.matched .card-inner{
+ transform:rotateY(180deg)
+}
+.face,.back{
+ position:absolute;inset:0;border-radius:13px;
+ display:flex;align-items:center;justify-content:center;
+ backface-visibility:hidden;overflow:hidden
+}
+.back{
+ background:linear-gradient(135deg,#7659ed,#342477);
+ font-size:30px;border:2px solid #c6b6ff
+}
+.face{
+ background:#fff;color:#222;
+ transform:rotateY(180deg);font-size:38px;
+ border:3px solid #b9a6ff;flex-direction:column
+}
+.face img{width:100%;height:100%;object-fit:cover}
+.number{
+ position:absolute;bottom:4px;right:7px;
+ background:#272044;color:white;
+ font-size:11px;padding:3px 6px;border-radius:6px
+}
+.matched .face{border-color:#35d89a}
+#players{
+ display:flex;justify-content:center;
+ flex-wrap:wrap;gap:12px
+}
+.player{
+ background:#ffffff18;padding:12px;border-radius:12px;
+ min-width:120px
+}
+.active-player{outline:3px solid #b9a6ff}
+footer{padding:20px;color:#aaa;font-size:12px}
+label{font-size:14px}
+h2{color:#c4b5ff}
+.message{font-size:19px;font-weight:bold;margin:15px}
+@media(max-width:450px){
+ h1{font-size:28px}
+ #board{gap:6px}
+ .container{padding:13px}
+ .face{font-size:28px}
+ .back{font-size:23px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>⚡ MEMORY BATTLE ⚡</h1>
+<p class="subtitle">La batalla de la memoria comienza aquí</p>
+<button class="secondary" onclick="toggleTheme()">🌙 Cambiar tema</button>
+</header>
+
+<!-- INICIO -->
+<section id="home" class="container">
+<h2>Bienvenido a Memory Battle</h2>
+<p>Demuestra tu memoria, encuentra las parejas y conviértete en campeón.</p>
+<input id="team" placeholder="Nombre de tu equipo" value="Memory Team">
+<input id="phrase" placeholder="Frase de bienvenida" value="¡La memoria es nuestro poder!">
+
+<button onclick="showSettings()">🎮 COMENZAR</button>
+<button class="secondary" onclick="showInstructions()">📖 Instrucciones</button>
+</section>
+
+<!-- INSTRUCCIONES -->
+<section id="instructions" class="container hidden">
+<h2>📖 ¿Cómo jugar?</h2>
+<p>1. Voltea dos tarjetas por turno.</p>
+<p>2. Si son iguales, consigues un punto.</p>
+<p>3. Si son diferentes, se pasa el turno.</p>
+<p>4. Gana quien consiga más parejas.</p>
+<button onclick="showSettings()">Entendido</button>
+<button class="secondary" onclick="showHome()">Volver</button>
+</section>
+
+<!-- CONFIGURACIÓN -->
+<section id="settings" class="container hidden">
+<h2>⚙️ Configura tu partida</h2>
+
+<label>Número de jugadores</label>
+<select id="playerCount" onchange="updateNames()">
+<option value="1">1 jugador</option>
+<option value="2" selected>2 jugadores</option>
+</select>
+
+<div id="names">
+<input id="name1" placeholder="Nombre jugador 1" value="Jugador 1">
+<input id="name2" placeholder="Nombre jugador 2" value="Jugador 2">
+</div>
+
+<label>Dificultad</label>
+<select id="difficulty" onchange="updatePairs()">
+<option value="4">Fácil (4 parejas)</option>
+<option value="6" selected>Medio (6 parejas)</option>
+<option value="8">Difícil (8 parejas)</option>
+</select>
+
+<label>Cantidad de parejas</label>
+<select id="pairCount">
+<option value="4">4 parejas</option>
+<option value="6" selected>6 parejas</option>
+<option value="8">8 parejas</option>
+</select>
+
+<h2>🎨 Personalización</h2>
+
+<label>Estilo del reverso</label>
+<select id="backStyle">
+<option value="gradient">Degradado</option>
+<option value="solid">Color sólido</option>
+<option value="texture">Textura</option>
+<option value="logo">Logo del equipo</option>
+</select>
+
+<label>Color del reverso</label>
+<input type="color" id="backColor" value="#7958ed">
+
+<label>Logo o símbolo</label>
+<input id="logo" placeholder="Ejemplo: ⚡">
+
+<label>Imágenes propias (un enlace por línea)</label>
+<textarea id="imageLinks" rows="3" placeholder="Pega aquí enlaces directos a imágenes. Una imagen por línea."></textarea>
+
+<p class="subtitle">Si no agregas imágenes, se utilizarán emojis automáticamente.</p>
+
+<button onclick="startGame()">🚀 INICIAR PARTIDA</button>
+<button class="secondary" onclick="showHome()">Volver</button>
+</section>
+
+<!-- JUEGO -->
+<section id="game" class="container hidden">
+<h2 id="gameTitle">MEMORY BATTLE</h2>
+
+<div id="players"></div>
+
+<div class="stats">
+<div class="stat">⏱️ Tiempo<br><b id="timer">00:00</b></div>
+<div class="stat">🔄 Movimientos<br><b id="moves">0</b></div>
+<div class="stat">🏆 Parejas<br><b id="score">0</b></div>
+</div>
+
+<div class="message" id="turn">¡Que comience el juego!</div>
+
+<div id="board"></div>
+
+<button class="secondary" onclick="restartGame()">🔄 Reiniciar</button>
+<button class="secondary" onclick="backToSettings()">⚙️ Configuración</button>
+</section>
+
+<!-- RESULTADOS -->
+<section id="results" class="container hidden">
+<h2>🏆 ¡PARTIDA TERMINADA!</h2>
+<div id="winner" class="message"></div>
+<div id="finalScores"></div>
+<p id="finalTime"></p>
+<p id="finalMoves"></p>
+<button onclick="shareResult()">📲 Compartir resultado</button>
+<button onclick="backToSettings()">Jugar otra vez</button>
+<button class="secondary" onclick="showHome()">Inicio</button>
+</section>
+
+<footer>
+<p>MEMORY BATTLE ©️ 2026</p>
+<p>Desarrollado por nuestro equipo</p>
+</footer>
+
+<script>
+const symbols=["🐶","🐱","🦁","🐸","🐵","🐼","🦊","🐯",
+"🐨","🐰","🐻","🐷","🦄","🐙","🦋","🐢"];
+
+let cards=[];
+let first=null,second=null;
+let locked=false;
+let moves=0;
+let seconds=0;
+let timerInterval=null;
+let started=false;
+let players=[];
+let currentPlayer=0;
+let matches=0;
+let totalPairs=6;
+let sound=true;
+let lastResult="";
+let bestTime=localStorage.getItem("bestTime");
+let audioContext=null;
+
+function show(id){
+ ["home","instructions","settings","game","results"]
+ .forEach(x=>document.getElementById(x).classList.add("hidden"));
+ document.getElementById(id).classList.remove("hidden");
+}
+function showHome(){show("home")}
+function showSettings(){show("settings")}
+function showInstructions(){show("instructions")}
+
+function updateNames(){
+ let n=Number(document.getElementById("playerCount").value);
+ document.getElementById("name2").style.display=n===2?"block":"none";
+}
+function updatePairs(){
+ document.getElementById("pairCount").value=
+ document.getElementById("difficulty").value;
+}
+
+function backToSettings(){
+ stopTimer();
+ showSettings();
+}
+
+function toggleTheme(){
+ document.body.classList.toggle("light");
+}
+
+function playSound(freq=440){
+ if(!sound)return;
+ try{
+  audioContext=audioContext||new AudioContext();
+  let osc=audioContext.createOscillator();
+  let gain=audioContext.createGain();
+  osc.frequency.value=freq;
+  gain.gain.value=.06;
+  osc.connect(gain);
+  gain.connect(audioContext.destination);
+  osc.start();
+  osc.stop(audioContext.currentTime+.12);
+ }catch(e){}
+}
+
+function startGame(){
+ totalPairs=Number(document.getElementById("pairCount").value);
+ let n=Number(document.getElementById("playerCount").value);
+
+ players=[
+ {name:document.getElementById("name1").value||"Jugador 1",score:0}
+ ];
+ if(n===2){
+  players.push({
+   name:document.getElementById("name2").value||"Jugador 2",
+   score:0
+  });
+ }
+
+ currentPlayer=0;
+ moves=0;
+ seconds=0;
+ matches=0;
+ first=null;
+ second=null;
+ locked=false;
+ started=false;
+
+ stopTimer();
+
+ let custom=document.getElementById("imageLinks").value
+ .split("\n").map(x=>x.trim()).filter(Boolean);
+
+ let available=[];
+ for(let i=0;i<totalPairs;i++){
+  if(custom[i]){
+   available.push({type:"image",value:custom[i]});
+  }else{
+   available.push({type:"emoji",value:symbols[i]});
+  }
+ }
+
+ cards=[...available,...available].map((item,index)=>({
+  ...item,id:index,number:index+1
+ }));
+
+ cards.sort(()=>Math.random()-.5);
+
+ document.getElementById("gameTitle").textContent=
+ document.getElementById("team").value||"MEMORY BATTLE";
+
+ document.getElementById("timer").textContent="00:00";
+ document.getElementById("moves").textContent="0";
+ document.getElementById("score").textContent="0";
+
+ renderPlayers();
+ renderBoard();
+ show("game");
+ updateTurn();
+
+ document.getElementById("turn").textContent="¡Encuentra las parejas!";
+}
+
+function renderPlayers(){
+ let area=document.getElementById("players");
+ area.innerHTML="";
+ players.forEach((p,i)=>{
+  let div=document.createElement("div");
+  div.className="player"+(i===currentPlayer?" active-player":"");
+  div.innerHTML=`<b>${escapeHTML(p.name)}</b><br>🏆 ${p.score} puntos`;
+  area.appendChild(div);
+ });
+}
+
+function updateTurn(){
+ document.getElementById("turn").textContent=
+ players.length===1?"¡Encuentra todas las parejas!":
+ "Turno de: "+players[currentPlayer].name;
+ renderPlayers();
+}
+
+function renderBoard(){
+ let board=document.getElementById("board");
+ board.style.gridTemplateColumns=
+ totalPairs<=4?"repeat(4,1fr)":
+ totalPairs<=6?"repeat(4,1fr)":"repeat(4,1fr)";
+ board.innerHTML="";
+
+ let style=document.getElementById("backStyle").value;
+ let color=document.getElementById("backColor").value;
+ let logo=document.getElementById("logo").value||"⚡";
+
+ cards.forEach(card=>{
+  let el=document.createElement("div");
+  el.className="card";
+  el.dataset.id=card.id;
+
+  let backContent="✦";
+  let backBackground="linear-gradient(135deg,#7659ed,#342477)";
+
+  if(style==="solid")backBackground=color;
+  if(style==="texture")backBackground=
+   `repeating-linear-gradient(45deg,${color},${color} 8px,#ffffff33 9px,#ffffff33 12px)`;
+  if(style==="logo"){
+   backBackground=color;
+   backContent=escapeHTML(logo);
+  }
+
+  let content=card.type==="image"
+   ?`<img src="${escapeHTML(card.value)}" alt="Imagen de tarjeta" onerror="this.remove();this.parentElement.querySelector('.fallback').style.display='block'"><span class="fallback" style="display:none">🚫</span>`
+   :escapeHTML(card.value);
+
+  el.innerHTML=`
+   <div class="card-inner">
+    <div class="back" style="background:${backBackground}">${backContent}</div>
+    <div class="face">
+     ${content}
+     <span class="number">${card.number}</span>
+    </div>
+   </div>`;
+
+  el.addEventListener("click",()=>flipCard(card.id,el));
+  board.appendChild(el);
+ });
+}
+
+function startTimer(){
+ if(started)return;
+ started=true;
+ timerInterval=setInterval(()=>{
+  seconds++;
+  document.getElementById("timer").textContent=
+   formatTime(seconds);
+ },1000);
+}
+
+function stopTimer(){
+ clearInterval(timerInterval);
+ timerInterval=null;
+}
+
+function formatTime(s){
+ return String(Math.floor(s/60)).padStart(2,"0")+":"+
+ String(s%60).padStart(2,"0");
+}
+
+function flipCard(id,el){
+ if(locked||el.classList.contains("flipped")||
+ el.classList.contains("matched"))return;
+
+ startTimer();
+ playSound(520);
+
+ el.classList.add("flipped");
+
+ if(first===null){
+  first={id,el};
+  return;
+ }
+
+ second={id,el};
+ moves++;
+ document.getElementById("moves").textContent=moves;
+ locked=true;
+
+ let a=cards.find(c=>c.id===first.id);
+ let b=cards.find(c=>c.id===second.id);
+
+ let equal=a.type===b.type&&a.value===b.value;
+
+ if(equal){
+  setTimeout(()=>{
+   first.el.classList.add("matched");
+   second.el.classList.add("matched");
+
+   players[currentPlayer].score++;
+   matches++;
+
+   document.getElementById("score").textContent=matches;
+   playSound(800);
+
+   first=null;
+   second=null;
+   locked=false;
+
+   renderPlayers();
+
+   if(matches===totalPairs){
+    finishGame();
+   }else{
+    updateTurn();
+   }
+  },450);
+ }else{
+  setTimeout(()=>{
+   first.el.classList.remove("flipped");
+   second.el.classList.remove("flipped");
+
+   first=null;
+   second=null;
+   locked=false;
+
+   if(players.length>1){
+    currentPlayer=(currentPlayer+1)%players.length;
+   }
+   updateTurn();
+  },1000);
+ }
+}
+
+function finishGame(){
+ stopTimer();
+
+ let max=Math.max(...players.map(p=>p.score));
+ let winners=players.filter(p=>p.score===max);
+
+ let message=winners.length===1
+  ?"🏆 Ganador: "+winners[0].name
+  :"🤝 ¡Empate entre "+winners.map(p=>p.name).join(" y ");
+
+ document.getElementById("winner").textContent=message;
+
+ document.getElementById("finalScores").innerHTML=
+ players.map(p=>`<p>${escapeHTML(p.name)}: ${p.score} parejas</p>`).join("");
+
+ document.getElementById("finalTime").textContent=
+ "⏱️ Tiempo final: "+formatTime(seconds);
+
+ document.getElementById("finalMoves").textContent=
+ "🔄 Movimientos: "+moves;
+
+ if(!bestTime||seconds<Number(bestTime)){
+  localStorage.setItem("bestTime",seconds);
+ }
+
+ lastResult=
+ message+" | Tiempo: "+formatTime(seconds)+
+ " | Movimientos: "+moves;
+
+ playSound(950);
+ show("results");
+}
+
+function restartGame(){
+ startGame();
+}
+
+function shareResult(){
+ let text="¡Terminé mi partida de MEMORY BATTLE! 🏆\n"+lastResult;
+ if(navigator.share){
+  navigator.share({title:"Memory Battle",text:text}).catch(()=>{});
+ }else if(navigator.clipboard){
+  navigator.clipboard.writeText(text)
+  .then(()=>alert("¡Resultado copiado!"));
+ }else{
+  prompt("Copia tu resultado:",text);
+ }
+}
+
+function escapeHTML(str){
+ return String(str).replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",
+ '"':"&quot;","'":"&#39;"
+ })[c]);
+}
+
+updateNames();
+</script>
+</body>
+</html>
